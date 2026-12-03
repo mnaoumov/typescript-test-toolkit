@@ -80,6 +80,35 @@ describe('strictProxy', () => {
     expect(first).toBe(second);
   });
 
+  it('should read the current value of a getter that returns different plain objects', () => {
+    const FIRST: Nested = { value: 1 };
+    const SECOND: Nested = { value: 2 };
+    let nested = FIRST;
+    const proxy = strictProxy<TestObject>({
+      get nested(): Nested {
+        return nested;
+      }
+    });
+    const firstProxy = proxy.nested;
+    expect(firstProxy.value).toBe(1);
+
+    nested = SECOND;
+    expect(proxy.nested.value).toBe(2);
+
+    nested = FIRST;
+    expect(proxy.nested).toBe(firstProxy);
+    expect(() => ensureGenericObject(proxy.nested)['missing']).toThrow('Unmocked property "missing" was accessed on mock object');
+  });
+
+  it('should read the current value of a reassigned property', () => {
+    const partial: Record<string, Nested> = { nested: { value: 1 } };
+    const proxy = strictProxy<TestObject>(partial);
+    expect(proxy.nested.value).toBe(1);
+
+    partial['nested'] = { value: 2 };
+    expect(proxy.nested.value).toBe(2);
+  });
+
   it('should be idempotent — double-wrapping is a no-op', () => {
     const proxy = strictProxy<TestObject>({ name: 'test' });
     const doubleWrapped = strictProxy<TestObject>(proxy);
