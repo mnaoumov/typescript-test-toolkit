@@ -144,7 +144,8 @@ function wrapProxy<T>(value: unknown): T {
   }
   Object.defineProperty(value, STRICT_PROXY_TARGET_SYMBOL, { value });
 
-  const proxiedChildren = new Map<string | symbol>();
+  // Keyed by the value rather than by the property, so a getter or a reassigned property never reads stale.
+  const proxiedChildren = new WeakMap<object, unknown>();
 
   return new Proxy(value, {
     /**
@@ -159,17 +160,18 @@ function wrapProxy<T>(value: unknown): T {
     get(target, property, receiver): unknown {
       // eslint-disable-next-line unicorn/no-computed-property-existence-check -- The `get` trap must see inherited members; `Object.hasOwn` would hide every prototype method.
       if (property in target) {
-        if (proxiedChildren.has(property)) {
-          return proxiedChildren.get(property);
+        const $value: unknown = Reflect.get(target, property, receiver);
+        if (!isPlainObject($value)) {
+          return $value;
         }
 
-        const $value: unknown = Reflect.get(target, property, receiver);
-        if (isPlainObject($value)) {
-          const result = wrapProxy<unknown>($value);
-          proxiedChildren.set(property, result);
-          return result;
+        if (proxiedChildren.has($value)) {
+          return proxiedChildren.get($value);
         }
-        return $value;
+
+        const result = wrapProxy<unknown>($value);
+        proxiedChildren.set($value, result);
+        return result;
       }
 
       if (typeof property === 'symbol' || PASSTHROUGH_PROPS.has(property)) {
