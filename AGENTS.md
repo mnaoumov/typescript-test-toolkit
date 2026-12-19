@@ -20,7 +20,7 @@ It depends on `@mnaoumov/typescript-lib` only. Its endpoints are what a project 
 
 Every script is a thin entry point under `scripts/`, run with `jiti`, over the shared tooling in `@mnaoumov/typescript-dev-toolkit` (and `@mnaoumov/obsidian-dev-toolkit` for an Obsidian package).
 
-- `npm run gate` — **the branch gate: run it before committing.** It is the same code `npm run version` runs as its release preflight: the lockfile check, `format:check`, `spellcheck`, `lint:md`, `build`, `lint`, `find-overexposed`, `test:coverage`. `npm run gate -- --no-build` skips the build when the output is current. CI (`.github/workflows/ci.yml`) runs the whole gate.
+- `npm run gate` — **the branch gate: run it before committing.** It is the same code `npm run release` runs as its release preflight: the lockfile check, `format:check`, `spellcheck`, `lint:md`, `build`, `lint`, `find-overexposed`, `test:coverage`. `npm run gate -- --no-build` skips the build when the output is current. CI (`.github/workflows/ci.yml`) runs the whole gate.
 - `npm run build` — every `build:*` step this package defines, in order (`scripts/build.ts`).
 - `npm test` / `npm run test:coverage` / `npm run test:watch` — the unit tests; `test:coverage` holds all four thresholds at 100%. Arguments after `--` reach vitest, so `npm test -- src/foo.test.ts` runs that one file.
 - `npm run lint` / `npm run lint:fix` — ESLint. A warning fails it. ESLint is type-aware and reads the generated barrels, so build first on a fresh clone.
@@ -29,7 +29,7 @@ Every script is a thin entry point under `scripts/`, run with `jiti`, over the s
 - `npm run docs:check-snippets` — type-checks every fenced `ts` / `js` block of the guides against `src/`, through `@mnaoumov/typescript-dev-toolkit/docs-site/docs-snippets`, with `scripts/helpers/docs-snippets-params.ts` mapping this package's own name onto `src/` for the check alone, since `tsconfig.json` has no `paths`. The gate runs the same check in `scripts/docs-checks.test.ts` in the `unit-tests:scripts` project, beside the toolkit's `docs-site/outdated-references` check, which fails on a retired `obsidian-dev-utils` module path, repository link or console recipe. An HTML comment above a fence shapes its check: `<!-- snippet-check: context <declarations> -->` declares names the prose already introduced, and `<!-- snippet-check: skip <reason> -->` exempts a snippet that cannot compile here, such as the Jest config (`jest` is not installed). A line that names an old address on purpose carries `outdated-reference-ok`.
 - `npm run smoke:pack` — after `npm run build`: packs the package, installs the tarball into an empty project, loads every exported module as ESM and as CommonJS and type-checks each subpath from a consumer (`@mnaoumov/typescript-dev-toolkit/pack-smoke`, `scripts/smoke-pack.ts`). It installs from the registry, so CI runs it after the gate rather than inside it. `vitest-setup`, `mock-implementation`, `jest-setup` and the root barrel (which re-exports `mock-implementation`) are listed in `peerBoundModules`, since each needs the optional peer `vitest` or `@jest/globals`.
 - `npm run commit` — a guided Conventional-Commits message.
-- `npm run version '--' <type> [--no-changelog-editing]` — the release. Quote the `--` in PowerShell.
+- `npm run release '--' <type> [--no-changelog-editing]` — the release. Quote the `--` in PowerShell.
 
 ## Standalone layout
 
@@ -43,7 +43,7 @@ This package moved out of the `obsidian-dev-utils` workspace, with its history, 
 
 ## Releasing
 
-`npm run version '--' <patch|minor|major>` runs the gate, bumps the version, writes `CHANGELOG.md`, commits, tags, pushes and creates the GitHub release. The release carries no assets. Publishing the release triggers `.github/workflows/publish-npm.yml`, which builds and packs the package in a read-only job and publishes the tarball from a second job that runs no install, through npm trusted publishing (OIDC): no npm token exists anywhere, and a publish from a developer machine is not possible. The package's trusted publisher on npmjs.com names this repository and `publish-npm.yml`; renaming the workflow breaks publishing until that setting matches.
+`npm run release '--' <patch|minor|major>` runs the gate, bumps the version, writes `CHANGELOG.md`, commits, tags, pushes and creates the GitHub release. The release carries no assets. Publishing the release triggers `.github/workflows/publish-npm.yml`, which builds and packs the package in a read-only job and publishes the tarball from a second job that runs no install, through npm trusted publishing (OIDC): no npm token exists anywhere, and a publish from a developer machine is not possible. The package's trusted publisher on npmjs.com names this repository and `publish-npm.yml`; renaming the workflow breaks publishing until that setting matches.
 
 `1.0.0` was published once from the `obsidian-dev-utils` workspace, all five packages together, because each package's tooling depends on siblings that were not on npm yet. This repository releases from `1.0.1` on; the `1.0.0` tag marks where it took over.
 
