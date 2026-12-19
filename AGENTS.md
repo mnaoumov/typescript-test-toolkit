@@ -12,6 +12,7 @@ Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing 
 
 It depends on `@mnaoumov/typescript-lib` only. Its endpoints are what a project wires into its test runner: `@mnaoumov/typescript-test-toolkit/vitest-setup` (or `jest-setup`, or the framework-agnostic `setup`), plus `async-operation-tracking`, `strict-proxy` and `mock-implementation`.
 
+- **The `@mnaoumov/typescript-lib` range `^3.1.0 || ^4.0.0` is deliberate**: consumers on either major get one shared copy. The machine's dependency sweep rewrites it to a single caret at the latest version on every run, so put the range back before committing a sweep.
 - **A helper under a `test-helpers/` folder never ships**: the library build skips every such folder. `mock-implementation.ts` sits at the top of `src/` for that reason.
 - The unit tests load `@mnaoumov/typescript-lib` through Vite (`server.deps.inline`), because the tests that prove its shared slots are realm-global need a second copy of it from `vi.resetModules()`, which a dependency Node loads directly does not give.
 - `node-web-globals.ts` and `warnings-as-errors.ts` patch the Node process itself, so they are linted as scripts and tested in a plain `node` project with no setup.
