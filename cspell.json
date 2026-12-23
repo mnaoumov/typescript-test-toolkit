@@ -55,6 +55,7 @@
     "dirents",
     "dirxname",
     "dmts",
+    "domutils",
     "dprint",
     "durationformat",
     "econtains",
@@ -243,6 +244,9 @@
     "Zippable",
     "Zname",
     "esbuild"
+  ],
+  "ignoreRegExpList": [
+    "/GHSA(-[0-9a-z]{4}){3}/g"
   ],
   "ignoreWords": [],
   "import": [],
