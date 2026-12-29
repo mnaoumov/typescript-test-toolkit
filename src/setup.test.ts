@@ -24,6 +24,7 @@ import type { HookRegistrar } from './setup.ts';
 
 import {
   disableAsyncOperationTracking,
+  isAsyncOperationTrackingEnabled,
   waitForAllAsyncOperations
 } from './async-operation-tracking.ts';
 import {
@@ -293,6 +294,55 @@ describe('setup', () => {
     disableAsyncOperationTracking();
 
     await expect(afterEachCallback()).resolves.toBeUndefined();
+  });
+
+  it('should not wait in a later test for an operation an earlier test left pending forever', async () => {
+    const { afterEachCallback, beforeEachCallback } = captureSetupHooks();
+
+    await beforeEachCallback();
+    invokeAsyncSafely(() => new Promise<void>(noop));
+    // Not awaited, because it never ends: the framework gives up on it when the hook times out, and starts the next test.
+    invokeAsyncSafely(async () => {
+      await afterEachCallback();
+    });
+
+    await beforeEachCallback();
+    await expect(afterEachCallback()).resolves.toBeUndefined();
+  });
+
+  it('should not let an abandoned teardown touch the state of a later test when it goes on', async () => {
+    const { afterEachCallback, beforeEachCallback } = captureSetupHooks();
+    let finishOperation: () => void = noop;
+
+    await beforeEachCallback();
+    invokeAsyncSafely(() =>
+      new Promise<void>((resolve) => {
+        finishOperation = resolve;
+      })
+    );
+    const abandonedTeardown = afterEachCallback();
+
+    await beforeEachCallback();
+    finishOperation();
+    await abandonedTeardown;
+
+    expect(isAsyncOperationTrackingEnabled()).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(console, 'log')?.value).toBe(noop);
+  });
+
+  it('should not let a teardown abandoned during its last wait touch the state of a later test', async () => {
+    const { afterEachCallback, beforeEachCallback } = captureSetupHooks();
+
+    await beforeEachCallback();
+    // Nothing is pending, so the teardown is already past its first wait when the next test starts.
+    const abandonedTeardown = afterEachCallback();
+    await noopAsync();
+    await noopAsync();
+    await beforeEachCallback();
+    await abandonedTeardown;
+
+    expect(isAsyncOperationTrackingEnabled()).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(console, 'log')?.value).toBe(noop);
   });
 });
 

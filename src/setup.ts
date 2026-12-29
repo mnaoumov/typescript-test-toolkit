@@ -108,6 +108,10 @@ const originalConsoleMethodDescriptors = new Map<ConsoleMethodName, PropertyDesc
 
 const scheduleMacrotask = globalThis.setTimeout.bind(globalThis);
 
+// Identifies the current test. A teardown the framework gave up on (its hook timed out) is still running, and must not
+// touch the state of the test that runs by the time it goes on.
+const currentTest = { number: 0 };
+
 /**
  * Restores every `console` method previously replaced by {@link silenceConsole} to its original implementation.
  */
@@ -170,10 +174,16 @@ async function afterAllHandler(): Promise<void> {
 }
 
 async function afterEachHandler(): Promise<void> {
+  const testNumber = currentTest.number;
+
   // Drain fire-and-forget operations first so any that reject emit their async error before we check.
   // Skip when a test disabled tracking itself, since waitForAllAsyncOperations would then throw.
   if (isAsyncOperationTrackingEnabled()) {
     await waitForAllAsyncOperations();
+  }
+
+  if (testNumber !== currentTest.number) {
+    return;
   }
 
   // A `setTimeout(..., 0)` the test left pending is not a tracked operation, so the drain above does not
@@ -182,6 +192,10 @@ async function afterEachHandler(): Promise<void> {
   await drainPendingMacrotasks();
   if (isAsyncOperationTrackingEnabled()) {
     await waitForAllAsyncOperations();
+  }
+
+  if (testNumber !== currentTest.number) {
+    return;
   }
 
   disableAsyncOperationTracking();
@@ -193,12 +207,17 @@ async function afterEachHandler(): Promise<void> {
 }
 
 function beforeEachHandler(): void {
+  currentTest.number++;
+
   // Anything collected before the window was reset below was emitted after the previous test's `afterEach`
   // drained it, i.e. between tests.
   const errorsBetweenTests = drainCollectedUnhandledAsyncErrors();
 
   resetTypescriptLibState();
   Library.resetToDefault();
+  // Forget what the previous test left behind first: when an operation of it never ends, its teardown times out before it
+  // disables tracking, and the teardown of every later test would then wait for that same operation.
+  disableAsyncOperationTracking();
   enableAsyncOperationTracking();
   silenceConsole();
   clearLocalStorage();
