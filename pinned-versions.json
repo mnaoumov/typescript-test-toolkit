@@ -46,9 +46,9 @@
     },
     "typescript": {
       "section": "devDependencies",
-      "why": "Existing exact compiler version inherited from the standalone repository's initial dependency tree.",
-      "check": null,
-      "manualCheck": "Reassess the compiler pin with a full build and branch gate before upgrading. Its original compatibility rationale was not recorded."
+      "why": "TypeScript 6 stays installed for ESLint: typescript-eslint peer-requires the range below, so 6.x is the last usable major for it. The pin holds only what reads the compiler API: type checking already runs on TypeScript 7, which @mnaoumov/typescript-dev-toolkit installs as @typescript/native.",
+      "check": "node -e \"process.stdout.write(require('typescript-eslint/package.json').peerDependencies.typescript)\"",
+      "expect": ">=4.8.4 <6.1.0"
     },
     "css-select": {
       "section": "overrides",
@@ -56,6 +56,13 @@
       "check": "npm view svgo@latest dependencies.css-select",
       "expect": "^6.0.0",
       "manualCheck": "When the newest svgo declares css-select ^7 and astro takes that svgo, drop the override and this entry, and re-run `npm audit` and `npm run docs:build`."
+    },
+    "satteri": {
+      "section": "devDependencies",
+      "why": "Held on 0.11 (tilde) so the sweep does not float it to 0.12.0 (published 2026-12-21), which npm cannot resolve: @mnaoumov/typescript-dev-toolkit 19.0.1 declares the optional peer satteri ^0.10.5 || ^0.11.6, and @astrojs/markdown-satteri 0.5.1 depends on satteri ^0.11.7.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).peerDependencies.satteri)\"",
+      "expect": "^0.10.5 || ^0.11.6",
+      "manualCheck": "Go back to a caret range once typescript-dev-toolkit peer-accepts satteri ^0.12.0 (and @astrojs/markdown-satteri depends on it). Re-run the sweep and the docs build."
     }
   }
 }
