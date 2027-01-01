@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 1.2.1
+
+This release has 2 fixes and 4 documentation changes. 15 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Fixed
+
+- **setup:** do not let an operation that never ends fail every later test
+- **strict-proxy:** read the current value of a getter or reassigned property
+
+### Documentation
+
+- say the typescript-lib dependency range is deliberate
+- add the Support section with the Buy Me a Coffee button
+- refresh the See also comparison
+- add the README badge line
+
 ## 1.2.0
 
 This release has 1 new feature.
